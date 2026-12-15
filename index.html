@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Print job estimator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23BB0000'/%3E%3Crect x='9' y='6' width='14' height='20' fill='white'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..115,400..750&display=swap" rel="stylesheet">
+<style>
+:root{--red:#BB0000;--ink:#1b1d1f;--soft:#565d63;--line:#c3c9ce;--board:#d5dadd;--wash:#f1f3f4;
+--c:#009fda;--m:#d6157f;--y:#f2cf00;--k:#231f20;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:400 16px/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;padding-bottom:84px}
+h1,h2,h3,p{margin:0}
+h1{font-size:22px;font-weight:700;font-stretch:112%;letter-spacing:-.01em}
+h2{font-size:19px;font-weight:700;font-stretch:108%;margin-bottom:12px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #0067c5;outline-offset:2px}
+.hint{color:var(--soft);font-size:14px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;padding-top:16px;padding-bottom:16px}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:9px 14px;min-height:44px}
+.seg button+button{border-left:1.5px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff;font-weight:600}
+.seg button:focus-visible{outline-offset:-4px;outline-color:#4aa8ff}
+
+.board{background:var(--board);padding:22px 0 24px}
+.board.drop{box-shadow:inset 0 0 0 4px var(--red)}
+.boardgrid{display:grid;gap:22px}
+.sheets{display:flex;gap:18px;justify-content:center;align-items:flex-end}
+.sheets figure{margin:0;flex:1 1 0;min-width:0;max-width:330px}
+.sheets svg{display:block;width:100%;max-height:340px;filter:drop-shadow(0 1px 1px #0005)}
+.sheets figcaption{font-size:14px;text-align:center;margin-top:7px}
+.side{margin-bottom:16px}
+.side:last-child{margin-bottom:0}
+.sidehead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;margin-bottom:6px}
+.sidehead b{font-weight:650}
+.sidehead select{max-width:215px}
+.plates{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.plate{background:#fff;display:block}
+.plate svg{display:block;width:100%;height:46px}
+.plate span{display:flex;align-items:center;padding:0 4px 0 8px;font-size:14px}
+.plate input{width:100%;border:0;background:none;text-align:right;padding:8px 2px;min-width:0;font-weight:600;font-size:16px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.btn{border:1.5px solid var(--ink);background:#fff;border-radius:4px;padding:9px 14px;min-height:44px;font-weight:600}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff}
+.btn:hover{background:var(--wash)}.btn.main:hover{background:#990000}
+.btn[disabled]{opacity:.5;cursor:default}
+#status{flex-basis:100%;font-size:14px}
+#status:empty{display:none}
+#status.bad{color:#8f0000;font-weight:600}
+.linkbtn{background:none;border:0;padding:4px 0;text-decoration:underline;text-underline-offset:3px;font-weight:600;min-height:32px;text-align:left}
+
+main.wrap{display:grid;gap:34px;padding-top:28px;padding-bottom:40px}
+section.f{padding-bottom:26px;border-bottom:1px solid var(--line);margin-bottom:26px}
+section.f:last-child{border:0;margin:0;padding:0}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.row:last-child{margin-bottom:0}
+.full{grid-column:1/-1}
+label.fld{display:block;font-size:14px;color:var(--soft)}
+label.fld>input,label.fld>select,.pair input,.sidehead select{width:100%;height:44px;border:1.5px solid #8b949b;border-radius:4px;padding:0 10px;background:#fff;color:var(--ink);font-size:16px;margin-top:4px}
+.sidehead select{height:40px;margin:0}
+.pair{display:flex;align-items:center;gap:8px}
+.pair i{font-style:normal;padding-top:4px;color:var(--soft)}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+legend{padding:0;font-size:14px;color:var(--soft)}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}
+.check input{width:20px;height:20px;accent-color:var(--red)}
+.quick{display:flex;gap:6px;margin-top:8px}
+.quick button{flex:1;border:1px solid #8b949b;background:#fff;border-radius:4px;min-height:40px;padding:0 4px}
+.quick button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+details>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px}
+details>summary::before{content:"+";font-size:20px;width:14px}
+details[open]>summary::before{content:"\2212"}
+.rates{width:100%;border-collapse:collapse;margin:6px 0 16px}
+.rates th{font-weight:400;font-size:14px;color:var(--soft);text-align:left;padding:4px 8px 4px 0}
+.rates td{padding:3px 8px 3px 0}
+.rates input{width:100%;height:40px;border:1.5px solid #8b949b;border-radius:4px;padding:0 8px;font-size:16px}
+
+.quote{background:var(--red);color:#fff;padding:18px 20px 20px}
+.quote .big{font-size:46px;line-height:1.05;font-weight:700;font-stretch:88%;margin:4px 0 6px}
+.cmp{width:100%;border-collapse:collapse;margin-top:8px}
+.cmp th,.cmp td{padding:8px 8px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}
+.cmp th:first-child{text-align:left;font-weight:400;padding-left:0}
+.cmp .on{background:var(--wash);font-weight:600}
+.cmp thead th{vertical-align:bottom}
+.cmp thead button{background:none;border:0;padding:6px 0;font-weight:600;text-align:right;text-decoration:underline;text-underline-offset:3px;line-height:1.25}
+.cmp thead .on button{text-decoration:none}
+.cmp .sub th,.cmp .sub td{padding-top:3px;padding-bottom:3px;font-size:14px;font-weight:400;border-bottom-color:#e6e9eb}
+.cmp .sub th{padding-left:14px;color:var(--soft)}
+.cmp .sum th,.cmp .sum td{border-top:2px solid var(--ink);font-weight:700}
+.sw{display:inline-block;width:10px;height:10px;margin-right:7px}
+.notes{margin:18px 0 0;padding:0;list-style:none}
+.notes li{padding:9px 0 9px 14px;border-left:4px solid var(--line);margin-bottom:8px;font-size:15px}
+.notes li.warn{border-color:#e09a00}.notes li.stop{border-color:var(--red);font-weight:600}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.bar{position:fixed;inset:auto 0 0 0;background:var(--ink);color:#fff;padding:11px 18px calc(11px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;gap:12px;z-index:5}
+.bar b{font-size:22px;font-stretch:90%}
+.bar a{color:#fff;min-height:40px;display:flex;align-items:center}
+@media(min-width:860px){
+ body{padding-bottom:0}.bar{display:none}
+ .boardgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
+ main.wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
+ .est{position:sticky;top:20px}
+}
+@media(max-width:400px){.seg{width:100%}.seg button{flex:1;padding:9px 6px}}
+@media print{.bar,.actions,#inputs,.tools{display:none}main.wrap{display:block}.board{background:#fff}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Print job estimator</h1>
+  <div class="seg" id="printerSeg" role="group" aria-label="Printer"></div>
+</div></header>
+
+<div class="board" id="board"><div class="wrap boardgrid">
+  <div class="sheets" id="sheets"></div>
+  <div>
+    <div class="tools">
+      <button class="btn main" id="pick">Upload artwork</button>
+      <input type="file" id="file" accept="application/pdf,image/*,.pdf" multiple hidden>
+      <span class="hint">PDF or image. Files stay on this device.</span>
+      <div id="status" role="status"></div>
+    </div>
+    <div id="sides"></div>
+    <label class="fld" style="margin-top:14px;color:inherit">No artwork yet? Start from a typical job
+      <select id="preset">
+        <option value="">Choose typical coverage</option>
+        <option value="0,0,0,5">Black text only (5%)</option>
+        <option value="10,10,10,8">Light color flyer</option>
+        <option value="22.5,22.5,22.5,22.5">Full color, 90% total split four ways</option>
+        <option value="90,90,90,90">Worst case, 90% of every color</option>
+      </select></label>
+  </div>
+</div></div>
+
+<main class="wrap">
+<div id="inputs">
+  <section class="f"><h2>Job</h2>
+    <div class="row">
+      <label class="fld">Finished pieces<input data-k="qty" inputmode="numeric"></label>
+      <label class="fld">Extra for spoilage, %<input data-k="spoil" inputmode="decimal"></label>
+      <fieldset><legend>Finished size, inches</legend><div class="pair"><input data-k="fw" inputmode="decimal" aria-label="Finished width"><i>×</i><input data-k="fh" inputmode="decimal" aria-label="Finished height"></div></fieldset>
+      <label class="fld">Bleed per edge, inches<input data-k="bleed" inputmode="decimal"></label>
+      <label class="fld">Pieces per sheet<select data-k="nup"></select></label>
+      <label class="check"><input type="checkbox" data-k="duplex">Print both sides</label>
+    </div></section>
+  <section class="f"><h2>Paper</h2>
+    <div class="row">
+      <label class="fld full">Saved papers<select id="stockSel"></select></label>
+      <label class="fld full">Paper name<input data-k="p.name" maxlength="60"></label>
+      <fieldset><legend>Sheet size, inches</legend><div class="pair"><input data-k="p.w" inputmode="decimal" aria-label="Sheet width"><i>×</i><input data-k="p.h" inputmode="decimal" aria-label="Sheet height"></div></fieldset>
+      <label class="fld">Type<select data-k="p.finish"><option value="plain">Plain or uncoated</option><option value="coated">Coated, gloss or photo</option></select></label>
+      <label class="fld">Weight<select id="wt"></select></label>
+      <label class="fld">Weight in gsm<input data-k="p.gsm" inputmode="numeric"></label>
+      <label class="fld">Price paid, $<input data-k="p.price" inputmode="decimal"></label>
+      <label class="fld">For how many sheets<input data-k="p.count" inputmode="numeric"></label>
+    </div>
+    <p class="hint" id="perSheet"></p>
+    <div class="actions" style="margin-top:12px"><button class="btn" id="saveStock">Save this paper</button><button class="btn" id="delStock">Remove saved paper</button></div>
+  </section>
+  <section class="f"><h2>Labor and pricing</h2>
+    <div class="row">
+      <label class="fld">Labor hours<input data-k="hours" inputmode="decimal"></label>
+      <label class="fld">Labor rate, $ per hour<input data-k="rate" inputmode="decimal"></label>
+      <label class="fld">Other costs, $<input data-k="other" inputmode="decimal"></label>
+      <div><label class="fld">Profit margin, %<input data-k="margin" inputmode="decimal"></label></div>
+      <div class="full quick" id="mq" style="margin-top:0"></div>
+    </div></section>
+  <section class="f"><h2>Printer running costs</h2>
+    <p class="hint">Enter what you pay. Yield is the maker's page rating at 5% coverage on letter paper.</p>
+    <div id="rates"></div>
+    <button class="linkbtn" id="resetRates">Reset both printers to starting values</button>
+  </section>
+</div>
+<div class="est" id="estimate">
+  <div class="quote"><div id="qTitle"></div><div class="big" id="qBig"></div><div id="qSub"></div></div>
+  <table class="cmp" id="cmp"></table>
+  <ul class="notes" id="notes"></ul>
+  <div class="actions"><button class="btn" id="copy">Copy estimate</button><button class="btn" id="print">Print</button></div>
+</div>
+</main>
+<div class="bar"><span><b id="barQ"></b> <span id="barE"></span></span><a href="#estimate">See breakdown</a></div>
+
+<script>
+'use strict';
+/* ---------- Starting values. Everything here can also be edited on the page. ---------- */
+const MUPDF='https://cdn.jsdelivr.net/npm/mupdf@1.28.6/dist/mupdf.js';
+const PRINTERS={
+  toshiba:{name:'Toshiba e-STUDIO 4515AC',short:'Toshiba 4515AC',supply:'Toner',unit:'cartridge',
+    maxW:12,maxH:18,edge:.17,borderless:false,gsmMax:280,gsmDuplex:256,
+    rates:{C:[134.63,33600],M:[134.63,33600],Y:[134.63,33600],K:[76,38400],wear:.10,mins:.1,lay:1}},
+  epson:{name:'Epson EcoTank Photo ET-8550',short:'Epson ET-8550',supply:'Ink',unit:'bottle',
+    maxW:13,maxH:19,edge:.12,borderless:true,gsmDuplex:90,
+    rates:{C:[21.99,6200],M:[21.99,6200],Y:[21.99,6200],K:[21.99,7300],B:[23.99,6700],wear:.05,mins:2,lay:1.5}}
+};
+const INK={C:['Cyan','var(--c)',15],M:['Magenta','var(--m)',75],Y:['Yellow','var(--y)',0],K:['Black','var(--k)',45]};
+const WEIGHTS=[['20 lb bond',75],['24 lb bond',90],['28 lb bond',105],['32 lb bond',120],['80 lb text',118],['100 lb text',148],['65 lb cover',176],['80 lb cover',216],['100 lb cover',270],['110 lb cover',298],['110 lb index',199],['Photo paper, about 68 lb',255]];
+const LETTER=93.5;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const freshRates=()=>({toshiba:clone(PRINTERS.toshiba.rates),epson:clone(PRINTERS.epson.rates)});
+const flat=v=>({toshiba:[...v],epson:[...v],src:''});
+const DEFAULT={printer:'toshiba',qty:150,spoil:10,fw:8.5,fh:14,bleed:.125,nup:0,duplex:true,
+  p:{name:'11 × 17 100 lb cover',w:11,h:17,finish:'coated',gsm:270,price:.72,count:1},
+  hours:1,rate:30,other:0,margin:40,
+  front:flat([22.5,22.5,22.5,22.5]),back:flat([22.5,22.5,22.5,22.5]),
+  stocks:[{name:'11 × 17 100 lb cover',w:11,h:17,finish:'coated',gsm:270,price:.72,count:1}],
+  r:freshRates()};
+const KEY='print-estimator-v1';
+let S=clone(DEFAULT),pages=[];
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.p&&o.r)S=Object.assign(clone(DEFAULT),o)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=v=>{const n=parseFloat(String(v).replace(/[$,\s]/g,''));return isFinite(n)&&n>=0?n:0};
+const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'});
+const r1=n=>Math.round(n*10)/10;
+const get=k=>k.split('.').reduce((o,p)=>o[p],S);
+const put=(k,v)=>{const a=k.split('.'),l=a.pop();a.reduce((o,p)=>o[p],S)[l]=v};
+
+/* ---------- Layout and cost math ---------- */
+function layout(pr){
+  const P=PRINTERS[pr],{w,h}=S.p,fw=S.fw,fh=S.fh,b=S.bleed,e=1e-6;
+  if(!(w&&h&&fw&&fh))return{err:'Enter the sheet size and the finished size.'};
+  if(Math.min(w,h)>P.maxW+e||Math.max(w,h)>P.maxH+e)return{err:`This sheet is too big. The largest it takes is ${P.maxW} × ${P.maxH}.`};
+  const aw=w-2*P.edge,ah=h-2*P.edge;
+  const grid=(cw,ch,W,H)=>({cols:Math.floor(W/cw+e),rows:Math.floor(H/ch+e)});
+  const best=(cw,ch,W,H)=>{const a=grid(cw,ch,W,H),c=grid(ch,cw,W,H);const n=a.cols*a.rows,m=c.cols*c.rows;
+    return m>n?{...c,n:m,rot:true,cw:ch,ch:cw}:{...a,n,rot:false,cw,ch}};
+  let g=best(fw+2*b,fh+2*b,aw,ah),clip=false;
+  if(!g.n){g=best(fw+2*b,fh+2*b,w,h);if(g.n){g.n=g.cols=g.rows=1}}
+  if(!g.n){g=best(fw,fh,w,h);if(!g.n)return{err:'The finished piece is bigger than the sheet.'};
+    g.n=g.cols=g.rows=1;clip=true}
+  const max=g.n;let n=max;
+  if(S.nup>0&&S.nup<max){n=S.nup}
+  const pw=Math.min(fw+2*b,g.rot?h:w),ph=Math.min(fh+2*b,g.rot?w:h);
+  return{...g,n,max,clip,area:pw*ph,over:S.nup>max};
+}
+function cost(pr){
+  const L=layout(pr);if(L.err)return L;
+  const P=PRINTERS[pr],R=S.r[pr];
+  const net=Math.ceil(S.qty/L.n-1e-9),sheets=Math.ceil(net*(1+S.spoil/100)-1e-9);
+  const sidesPer=S.duplex?2:1,passes=sheets*sidesPer;
+  const plain=S.p.finish==='plain',lay=pr==='epson'&&plain?1:R.lay;
+  const kk=pr==='epson'&&plain?'B':'K';
+  const ink={},used={};let inkT=0;
+  ['C','M','Y','K'].forEach((c,i)=>{
+    const [price,yld]=R[c==='K'?kk:c];
+    const cov=S.front[pr][i]+(S.duplex?S.back[pr][i]:0);
+    const share=yld?cov/5*(L.area/LETTER)*lay*sheets*L.n/yld:0;
+    used[c]=share;ink[c]=share*price;inkT+=ink[c]});
+  const paper=sheets*(S.p.count?S.p.price/S.p.count:0),wear=passes*R.wear,labor=S.hours*S.rate;
+  const total=paper+inkT+wear+labor+S.other,m=Math.min(S.margin,95)/100,quote=total/(1-m),q=S.qty||1;
+  return{...L,net,sheets,passes,ink,used,inkT,paper,wear,labor,total,quote,each:total/q,quoteEach:quote/q,profit:quote-total,mins:passes*R.mins};
+}
+function notes(pr,c){
+  const P=PRINTERS[pr],out=[];
+  if(c.err)return[['stop',c.err]];
+  const g=S.p.gsm;
+  if(c.over)out.push(['warn',`Only ${c.max} fit on this sheet, so the estimate uses ${c.max}.`]);
+  if(c.clip&&S.bleed>0)out.push(['warn',P.borderless?'There is no room for bleed on this sheet. Use the borderless setting.':'There is no room for bleed on this sheet, and this printer leaves a thin white edge. Use a larger sheet for full bleed.']);
+  if(pr==='toshiba'){
+    if(g>P.gsmMax)out.push(['stop',`${g} gsm is over the ${P.gsmMax} gsm bypass limit.`]);
+    else if(g>P.gsmDuplex)out.push(['warn',`${g} gsm is too heavy for the drawers and auto duplex (${P.gsmDuplex} gsm limit). Feed it through the bypass${S.duplex?', then reload by hand for side 2':''}.`]);
+    if(S.p.finish==='coated')out.push(['','Coated stock must be rated for laser printers. Inkjet photo paper can melt in the fuser.']);
+  }else{
+    if(S.duplex&&g>P.gsmDuplex)out.push(['warn','Plan to flip this stock by hand for side 2. Let side 1 dry first.']);
+    if(S.p.finish==='coated')out.push(['','Coated stock must be made for inkjet. Ink will not dry properly on laser gloss.']);
+    if(c.mins>120)out.push(['warn',`About ${(c.mins/60).toFixed(1)} hours of print time at ${S.r.epson.mins} minutes per side. Print time is not in the price unless you add it to labor hours.`]);
+  }
+  const t=Math.max(...['front',S.duplex?'back':'front'].map(s=>S[s][pr].reduce((a,b)=>a+b,0)));
+  if(t>260)out.push(['warn',`Total coverage is ${Math.round(t)}%. The printer will probably cut this back, so ${P.supply.toLowerCase()} cost may come in lower.`]);
+  return out;
+}
+
+/* ---------- Drawing ---------- */
+function plate(c,v,id){
+  const a=Math.max(0,Math.min(1,v/100)),s=9,[,col,ang]=INK[c];let body;
+  if(a<=.6)body=`<circle cx="${s/2}" cy="${s/2}" r="${s*Math.sqrt(a/Math.PI)}" fill="${col}"/>`;
+  else body=`<rect width="${s}" height="${s}" fill="${col}"/><circle cx="${s/2}" cy="${s/2}" r="${s*Math.sqrt((1-a)/Math.PI)}" fill="#fff"/>`;
+  return `<svg aria-hidden="true"><defs><pattern id="${id}" width="${s}" height="${s}" patternUnits="userSpaceOnUse" patternTransform="rotate(${ang})">${body}</pattern></defs><rect width="100%" height="100%" fill="url(#${id})"/></svg>`;
+}
+function sheetSvg(side,L){
+  const w=S.p.w||11,h=S.p.h||17;
+  if(L.err)return`<svg viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#fff"/></svg>`;
+  const pg=pages.find(p=>p.id===S[side].src),b=L.clip?0:S.bleed,cw=L.clip?(L.rot?S.fh:S.fw):L.cw,ch=L.clip?(L.rot?S.fw:S.fh):L.ch;
+  const tot=S[side][S.printer].reduce((a,c)=>a+c,0),x0=(w-cw*L.cols)/2,y0=(h-ch*L.rows)/2;
+  let o=`<rect width="${w}" height="${h}" fill="#fff"/>`,n=0;
+  for(let r=0;r<L.rows;r++)for(let c=0;c<L.cols&&n<L.n;c++,n++){
+    const x=x0+c*cw,y=y0+r*ch;
+    if(pg){const t=L.rot?`translate(${x+cw} ${y}) rotate(90)`:`translate(${x} ${y})`,W=L.rot?ch:cw,H=L.rot?cw:ch;
+      o+=`<image href="${pg.thumb}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet" transform="${t}"/>`}
+    else o+=`<rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="#8b949b" opacity="${Math.min(.75,.1+tot/400)}"/>`;
+    o+=`<rect x="${x+b}" y="${y+b}" width="${cw-2*b}" height="${ch-2*b}" fill="none" stroke="#BB0000" stroke-width=".05" stroke-dasharray=".22 .14"/>`;
+  }
+  return`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${L.n} per ${w} by ${h} inch sheet">${o}</svg>`;
+}
+function renderSides(){
+  $('sides').innerHTML=(S.duplex?['front','back']:['front']).map(s=>{
+    const v=S[s][S.printer],t=v.reduce((a,b)=>a+b,0);
+    const opts=`<option value="">Typed in</option>`+pages.map(p=>`<option value="${p.id}"${p.id===S[s].src?' selected':''}>${esc(p.label)}</option>`).join('')+(pages.length>1?`<option value="avg"${S[s].src==='avg'?' selected':''}>Average of all pages</option>`:'');
+    return`<div class="side"><div class="sidehead"><span><b>${s==='front'?'Front':'Back'}</b> <span data-tot="${s}">${r1(t)}% total coverage</span></span>${pages.length?`<select data-src="${s}" aria-label="Artwork for ${s}">${opts}</select>`:''}</div><div class="plates">`+
+    ['C','M','Y','K'].map((c,i)=>`<label class="plate"><div data-pl="${s}${i}">${plate(c,v[i],s+c)}</div><span>${c}<input inputmode="decimal" data-cov="${s},${i}" value="${r1(v[i])}" aria-label="${s} ${INK[c][0]} coverage percent">%</span></label>`).join('')+`</div></div>`}).join('');
+}
+function renderRates(){
+  $('rates').innerHTML=Object.keys(PRINTERS).map(pr=>{const P=PRINTERS[pr],R=S.r[pr];
+    const rows=[['C','Cyan'],['M','Magenta'],['Y','Yellow'],['K',pr==='epson'?'Photo black, gray':'Black']].concat(pr==='epson'?[['B','Black (plain paper)']]:[]);
+    return`<details><summary>${P.name}</summary><table class="rates"><thead><tr><th>${P.supply}</th><th>$ per ${P.unit}</th><th>Page yield</th></tr></thead><tbody>${rows.map(([k,n])=>`<tr><th scope="row">${n}</th><td><input inputmode="decimal" data-k="r.${pr}.${k}.0" aria-label="${n} price"></td><td><input inputmode="numeric" data-k="r.${pr}.${k}.1" aria-label="${n} yield"></td></tr>`).join('')}</tbody></table>
+    <div class="row"><label class="fld">Wear and parts, $ per printed side<input data-k="r.${pr}.wear" inputmode="decimal"></label><label class="fld">Print minutes per side<input data-k="r.${pr}.mins" inputmode="decimal"></label>${pr==='epson'?`<label class="fld full">Ink multiplier on coated or photo paper<input data-k="r.epson.lay" inputmode="decimal"></label><p class="hint full">Photo settings lay down more ink than the page rating assumes. 1.5 lines up with Epson's claim of about 4 cents per 4 × 6 photo.</p>`:''}</div></details>`}).join('');
+}
+function fill(){document.querySelectorAll('[data-k]').forEach(e=>{if(e===document.activeElement)return;const v=get(e.dataset.k);if(e.type==='checkbox')e.checked=v;else if(e.dataset.k!=='nup')e.value=v})}
+function renderStocks(){
+  const i=S.stocks.findIndex(s=>s.name===S.p.name);
+  $('stockSel').innerHTML=`<option value="">${S.stocks.length?'Choose a paper':'None saved yet'}</option>`+S.stocks.map((s,j)=>`<option value="${j}"${i===j?' selected':''}>${esc(s.name)} (${usd(s.price/(s.count||1))})</option>`).join('');
+  $('delStock').disabled=i<0;
+}
+function calc(){
+  save();
+  const C={toshiba:cost('toshiba'),epson:cost('epson')},pr=S.printer,c=C[pr],P=PRINTERS[pr];
+  $('printerSeg').innerHTML=Object.keys(PRINTERS).map(k=>`<button data-pr="${k}" aria-pressed="${k===pr}">${PRINTERS[k].short}</button>`).join('');
+  $('sheets').innerHTML=(S.duplex?['front','back']:['front']).map(s=>`<figure>${sheetSvg(s,c)}<figcaption>${s==='front'?'Front':'Back'}</figcaption></figure>`).join('');
+  const nup=document.querySelector('[data-k=nup]'),mx=c.max||1;
+  nup.innerHTML=`<option value="0">As many as fit (${mx})</option>`+Array.from({length:Math.min(mx,60)},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
+  if(S.nup>mx)nup.innerHTML+=`<option value="${S.nup}">${S.nup} (too many)</option>`;
+  nup.value=S.nup;
+  $('wt').innerHTML='<option value="">Other</option>'+WEIGHTS.map(([n,g])=>`<option value="${g}"${g===S.p.gsm?' selected':''}>${n}</option>`).join('');
+  $('perSheet').textContent=S.p.count?`${usd(S.p.price/S.p.count)} per sheet`:'Enter how many sheets that price buys.';
+  $('mq').innerHTML=[30,40,50,60].map(m=>`<button data-m="${m}" aria-pressed="${m===S.margin}">${m}%</button>`).join('');
+  $('qTitle').textContent=`Client quote, ${P.short}`;
+  $('qBig').textContent=c.err?'No quote':usd(c.quote);
+  $('qSub').textContent=c.err?c.err:`${usd(c.quoteEach)} each for ${S.qty} pieces. You keep ${usd(c.profit)}.`;
+  $('barQ').textContent=c.err?'No quote':usd(c.quote);$('barE').textContent=c.err?'':`${usd(c.quoteEach)} each`;
+  const ks=['toshiba','epson'],cell=(f,cls='')=>ks.map(k=>`<td class="${k===pr?'on':''}">${C[k].err?'–':f(C[k],k)}</td>`).join('');
+  const row=(n,f,cl='')=>`<tr class="${cl}"><th scope="row">${n}</th>${cell(f)}</tr>`;
+  const pct=u=>u*100<.1&&u>0?'under 0.1%':(u*100).toFixed(1)+'%';
+  $('cmp').innerHTML=`<thead><tr><th></th>${ks.map(k=>`<th class="${k===pr?'on':''}" scope="col"><button data-pr="${k}">${PRINTERS[k].short}</button></th>`).join('')}</tr></thead><tbody>`+
+    row('Sheets to pull',x=>x.sheets)+row('Paper',x=>usd(x.paper))+row('Toner or ink',x=>usd(x.inkT))+
+    ['C','M','Y','K'].map(i=>row(`<i class="sw" style="background:${INK[i][1]}"></i>${INK[i][0]}`,(x,k)=>`${usd(x.ink[i])}<br><span class="hint">${pct(x.used[i])} of a ${PRINTERS[k].unit}</span>`,'sub')).join('')+
+    row('Wear and parts',x=>usd(x.wear))+row('Labor',x=>usd(x.labor))+(S.other?row('Other',x=>usd(x.other=S.other)):'')+
+    row('Your cost',x=>usd(x.total),'sum')+row('Cost each',x=>usd(x.each))+row(`Quote at ${S.margin}% margin`,x=>usd(x.quote),'sum')+row('Quote each',x=>usd(x.quoteEach))+'</tbody>';
+  let ns=notes(pr,c);const ot=ks.find(k=>k!==pr);
+  if(C[ot].err)ns.push(['',`${PRINTERS[ot].short}: ${C[ot].err}`]);
+  const f=pages.find(p=>p.id===S.front.src);
+  if(f&&f.w&&!c.err){const near=(a,b)=>Math.abs(a-b)<.06,b=S.bleed;
+    const ok=[0,b].some(x=>near(f.w,S.fw+2*x)&&near(f.h,S.fh+2*x)||near(f.h,S.fw+2*x)&&near(f.w,S.fh+2*x));
+    if(!ok)ns.unshift(['warn',`The front artwork is ${+f.w.toFixed(2)} × ${+f.h.toFixed(2)} inches, not ${S.fw} × ${S.fh}. Coverage is applied to the finished size above. <button class="linkbtn" data-size="${+f.w.toFixed(3)},${+f.h.toFixed(3)}">Use the artwork size</button>`])}
+  $('notes').innerHTML=ns.map(([k,t])=>`<li class="${k}">${t}</li>`).join('');
+  return c;
+}
+function all(){renderSides();renderStocks();fill();calc()}
+
+/* ---------- Artwork: MuPDF in a worker reads real CMYK values ---------- */
+const WORKER=`
+let m;const ready=import(${JSON.stringify(MUPDF)}).then(x=>{m=x;m.disableICC()});
+function hasRgb(res,d){ // does the page hold RGB images?
+  if(!res||res.isNull()||d>4)return false;let hit=false;
+  const xo=res.get('XObject');if(!xo||xo.isNull())return false;
+  xo.forEach(x=>{if(hit)return;try{
+    const t=x.get('Subtype').asName();
+    if(t==='Form')hit=hasRgb(x.get('Resources'),d+1);
+    else if(t==='Image'){let cs=x.get('ColorSpace');if(cs.isNull())return;
+      const s=cs.toString();
+      if(s.includes('DeviceRGB')||s.includes('CalRGB')||s.includes('/Lab'))hit=true;
+      else if(cs.isArray()){let a=cs;const n0=a.get(0).asName();
+        if(n0==='Indexed')a=a.get(1);
+        if(a.isArray()&&a.get(0).asName()==='ICCBased')hit=a.get(1).get('N').asNumber()===3;
+        else if(a.isName()&&a.asName()==='DeviceRGB')hit=true}}
+  }catch(e){}});return hit}
+onmessage=async e=>{const {id,buf,type,max}=e.data;try{
+  await ready;const doc=m.Document.openDocument(buf,type);
+  if(doc.needsPassword())throw Error('locked');
+  const total=doc.countPages(),n=Math.min(total,max);
+  for(let i=0;i<n;i++){const p=doc.loadPage(i);let rgb=type!=='application/pdf',box='CropBox';
+    if(!rgb){rgb=hasRgb(p.getObject().getInheritable?p.getObject().getInheritable('Resources'):p.getObject().get('Resources'),0);
+      try{const a=p.getBounds('BleedBox'),c=p.getBounds('CropBox');if((a[2]-a[0])*(a[3]-a[1])<(c[2]-c[0])*(c[3]-c[1])*.999)box='BleedBox'}catch(x){}}
+    const b=rgb&&type!=='application/pdf'?p.getBounds():p.getBounds(box),w=b[2]-b[0],h=b[3]-b[1];
+    const draw=(size,cs)=>{const s=size/Math.max(w,h),mx=[s,0,0,s,0,0];
+      return type==='application/pdf'?p.toPixmap(mx,cs,false,true,'Print',box):p.toPixmap(mx,cs,false)};
+    const px=draw(1400,m.ColorSpace.DeviceCMYK),a=px.getPixels(),st=px.getStride(),W=px.getWidth(),H=px.getHeight();
+    let C=0,M=0,Y=0,K=0,X=0;
+    for(let y=0;y<H;y++)for(let q=y*st,z=q+W*4;q<z;q+=4){const k=a[q+3];C+=a[q];M+=a[q+1];Y+=a[q+2];K+=k;X+=k*(255-k)/255}
+    const f=W*H*2.55;px.destroy();
+    const t=draw(420,m.ColorSpace.DeviceRGB),png=t.asPNG().slice();t.destroy();p.destroy();
+    postMessage({id,page:i+1,total,n,w:w/72,h:h/72,rgb:e.data.cmyk?false:rgb,cov:[C/f,M/f,Y/f,K/f],shift:X/f,png},[png.buffer]);
+  }
+  doc.destroy();postMessage({id,done:true,total,n});
+}catch(x){postMessage({id,error:String(x&&x.message||x)})}};
+ready.catch(()=>postMessage({fatal:true}));`;
+let wk=null,seq=0;const jobs={};
+function worker(){
+  if(wk)return wk;
+  wk=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})),{type:'module'});
+  const die=()=>{Object.values(jobs).forEach(j=>j.no(Error('engine')));wk&&wk.terminate();wk=null};
+  wk.onerror=die;
+  wk.onmessage=e=>{const d=e.data;if(d.fatal)return die();const j=jobs[d.id];if(!j)return;
+    if(d.error){delete jobs[d.id];j.no(Error(d.error))}else if(d.done){delete jobs[d.id];j.ok(d)}else j.page(d)};
+  return wk;
+}
+const isCmykJpeg=u=>{if(u[0]!==255||u[1]!==216)return false;let i=2;
+  while(i+9<u.length){if(u[i]!==255){i++;continue}const t=u[i+1];if(t===255){i++;continue}
+    if(t>=192&&t<=207&&t!==196&&t!==200&&t!==204)return u[i+9]===4;if(t>=208&&t<=217||t===1){i+=2;continue}i+=2+u[i+2]*256+u[i+3]}return false};
+async function readFile(file){
+  let buf=new Uint8Array(await file.arrayBuffer()),type='application/pdf',cmyk=false;
+  const head=String.fromCharCode(...buf.slice(0,1024));
+  if(!head.includes('%PDF')){
+    if(isCmykJpeg(buf)){type='image/jpeg';cmyk=true}
+    else{ // let the browser open it: handles rotation, WebP and transparency
+      let bm;try{bm=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){throw Error('format')}
+      const s=Math.min(1,1400/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(bm.width*s));c.height=Math.max(1,Math.round(bm.height*s));
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);
+      buf=new Uint8Array(await (await new Promise(r=>c.toBlob(r,'image/png'))).arrayBuffer());type='image/png'}
+  }
+  const id=++seq,out=[],base=file.name.replace(/\.[^.]+$/,'').slice(0,28);
+  return new Promise((ok,no)=>{
+    jobs[id]={no,page:d=>{
+      // RGB photos: the printer builds shadows partly from color, so move K(1-K) into C, M and Y.
+      const mix=d.cov.map((v,i)=>i<3?Math.min(100,v+d.shift):v-d.shift);
+      out.push({id:`${id}-${d.page}`,label:d.total>1?`${base}, page ${d.page}`:base,thumb:URL.createObjectURL(new Blob([d.png],{type:'image/png'})),
+        w:type==='application/pdf'?d.w:0,h:d.h,toshiba:d.rgb?mix:d.cov,epson:mix});
+      say(`Measured ${d.page} of ${d.n} ${d.n>1?'pages':'page'} in ${file.name}`)},
+      ok:d=>ok({out,total:d.total,n:d.n})};
+    try{worker().postMessage({id,buf,type,cmyk,max:40},[buf.buffer])}catch(e){no(Error('engine'))}
+  });
+}
+const say=(t,bad)=>{$('status').textContent=t;$('status').className=bad?'bad':''};
+function link(side,id){
+  const t=S[side];
+  if(id==='avg'){for(const p of ['toshiba','epson'])t[p]=[0,1,2,3].map(i=>pages.reduce((a,g)=>a+g[p][i],0)/pages.length);t.src='avg'}
+  else{const g=pages.find(p=>p.id===id);if(g){t.toshiba=[...g.toshiba];t.epson=[...g.epson]}t.src=g?id:''}
+}
+async function take(files){
+  files=[...files];if(!files.length)return;
+  $('pick').disabled=true;const fresh=[];let msg='',bad=false;
+  for(const f of files){
+    say(wk?`Measuring ${f.name}`:`Measuring ${f.name}. The first file takes a little longer.`);
+    try{const r=await readFile(f);fresh.push(...r.out);if(r.total>r.n)msg=`Measured the first ${r.n} of ${r.total} pages.`}
+    catch(e){bad=true;const m=e.message;
+      msg=m==='engine'?'The file reader could not load. Check your connection and upload again, or type coverage in below.'
+        :m==='format'?`${f.name} is not a format this browser can open. Save it as PDF, JPG or PNG.`
+        :m==='locked'?`${f.name} has a password. Save a copy without one and upload that.`
+        :`${f.name} could not be read. Export it again as PDF, JPG or PNG.`}
+  }
+  $('pick').disabled=false;$('file').value='';
+  if(fresh.length){pages.forEach(p=>URL.revokeObjectURL(p.thumb));pages=fresh;
+    link('front',fresh[0].id);
+    if(fresh[1]){S.duplex=true;link('back',fresh[1].id)}else if(S.back.src)S.back.src='';
+    if(!msg)msg=fresh.length===1?(S.duplex?'Front measured. Back still uses the numbers below.':'Front measured.'):'Page 1 is on the front and page 2 is on the back. Change either one below.';
+    all()}
+  say(msg,bad);
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.cov){const [s,i]=t.dataset.cov.split(','),v=Math.min(100,num(t.value));
+    if(S[s].src)S[s].src='';
+    S[s].toshiba[i]=v;S[s].epson[i]=v;
+    document.querySelector(`[data-pl="${s}${i}"]`).innerHTML=plate('CMYK'[i],v,s+'CMYK'[i]);
+    document.querySelector(`[data-tot="${s}"]`).textContent=r1(S[s][S.printer].reduce((a,b)=>a+b,0))+'% total coverage';
+    const sel=document.querySelector(`[data-src="${s}"]`);if(sel)sel.value='';calc();return}
+  const k=t.dataset.k;if(!k)return;
+  put(k,k==='duplex'?t.checked:k==='p.name'||k==='p.finish'?t.value:k==='qty'||k==='nup'?Math.round(num(t.value)):num(t.value));
+  if(k==='duplex')renderSides();if(k==='p.name')renderStocks();calc()});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.src){link(t.dataset.src,t.value);all()}
+  else if(t.id==='preset'&&t.value){const v=t.value.split(',').map(Number);S.front=flat(v);S.back=flat(v);t.value='';all()}
+  else if(t.id==='stockSel'&&t.value!==''){S.p=clone(S.stocks[t.value]);all()}
+  else if(t.id==='wt'&&t.value){S.p.gsm=+t.value;fill();calc()}
+  else if(t.id==='file')take(t.files)});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.pr){const from=b.closest('table')?'cmp':'printerSeg';S.printer=b.dataset.pr;all();document.querySelector(`#${from} [data-pr="${S.printer}"]`).focus()}
+  else if(b.dataset.m){S.margin=+b.dataset.m;fill();calc()}
+  else if(b.dataset.size){let [w,h]=b.dataset.size.split(',').map(Number);S.fw=w;S.fh=h;S.bleed=0;all()}
+  else if(b.id==='pick')$('file').click();
+  else if(b.id==='print')window.print();
+  else if(b.id==='saveStock'){if(!S.p.name.trim())S.p.name=`${S.p.w} × ${S.p.h}, ${S.p.gsm} gsm`;
+    const i=S.stocks.findIndex(s=>s.name===S.p.name);i<0?S.stocks.push(clone(S.p)):S.stocks[i]=clone(S.p);all();flash(b,'Saved')}
+  else if(b.id==='delStock'){S.stocks=S.stocks.filter(s=>s.name!==S.p.name);all()}
+  else if(b.id==='resetRates'){S.r=freshRates();all();flash(b,'Both printers reset')}
+  else if(b.id==='copy'){const c=cost(S.printer),P=PRINTERS[S.printer];if(c.err)return flash(b,'Nothing to copy');
+    const cv=s=>'CMYK'.split('').map((k,i)=>k+' '+r1(S[s][S.printer][i])+'%').join(', ');
+    const t=[`Print estimate: ${S.qty} pieces, ${S.fw} × ${S.fh} in, ${S.duplex?'two sides':'one side'}`,`Printer: ${P.name}`,`Paper: ${S.p.name}, ${c.sheets} sheets, ${c.n} per sheet`,`Front coverage: ${cv('front')}`,...(S.duplex?[`Back coverage: ${cv('back')}`]:[]),'',`Paper ${usd(c.paper)}`,`${P.supply} ${usd(c.inkT)}`,`Wear and parts ${usd(c.wear)}`,`Labor ${usd(c.labor)}`,...(S.other?[`Other ${usd(S.other)}`]:[]),`Cost ${usd(c.total)} (${usd(c.each)} each)`,`Quote at ${S.margin}% margin ${usd(c.quote)} (${usd(c.quoteEach)} each)`].join('\n');
+    navigator.clipboard.writeText(t).then(()=>flash(b,'Copied'),()=>flash(b,'Copy was blocked'))}});
+function flash(b,t){const o=b.dataset.o||(b.dataset.o=b.textContent);b.textContent=t;clearTimeout(b._t);b._t=setTimeout(()=>b.textContent=o,1600)}
+const bd=$('board');let dn=0;
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('dragenter',()=>{dn++;bd.classList.add('drop')});
+addEventListener('dragleave',()=>{if(--dn<=0)bd.classList.remove('drop')});
+addEventListener('drop',e=>{e.preventDefault();dn=0;bd.classList.remove('drop');if(e.dataTransfer)take(e.dataTransfer.files)});
+S.front.src=S.back.src='';renderRates();all();
+</script>
+</body>
+</html>
