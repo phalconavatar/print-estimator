@@ -131,6 +131,7 @@ details[open]>summary::before{content:"\2212"}
     <label class="fld" style="margin-top:14px;color:inherit">No artwork yet? Start from a typical job
       <select id="preset">
         <option value="">Choose typical coverage</option>
+        <option value="none">None, blank paper</option>
         <option value="0,0,0,5">Black text only (5%)</option>
         <option value="10,10,10,8">Light color flyer</option>
         <option value="22.5,22.5,22.5,22.5">Full color, 90% total split four ways</option>
@@ -241,11 +242,12 @@ function layout(pr){
   const pw=Math.min(fw+2*b,g.rot?h:w),ph=Math.min(fh+2*b,g.rot?w:h);
   return{...g,n,max,clip,area:pw*ph,over:S.nup>max};
 }
+const printed=()=>['front',...(S.duplex?['back']:[])].filter(s=>S[s].src!=='none');
 function cost(pr){
   const L=layout(pr);if(L.err)return L;
   const P=PRINTERS[pr],R=S.r[pr];
   const net=Math.ceil(S.qty/L.n-1e-9),sheets=Math.ceil(net*(1+S.spoil/100)-1e-9);
-  const sidesPer=S.duplex?2:1,passes=sheets*sidesPer;
+  const passes=sheets*printed().length;
   const plain=S.p.finish==='plain',lay=pr==='epson'&&plain?1:R.lay;
   const kk=pr==='epson'&&plain?'B':'K';
   const ink={},used={};let inkT=0;
@@ -261,15 +263,15 @@ function cost(pr){
 function notes(pr,c){
   const P=PRINTERS[pr],out=[];
   if(c.err)return[['stop',c.err]];
-  const g=S.p.gsm;
+  const g=S.p.gsm,two=printed().length>1;
   if(c.over)out.push(['warn',`Only ${c.max} fit on this sheet, so the estimate uses ${c.max}.`]);
   if(c.clip&&S.bleed>0)out.push(['warn',P.borderless?'There is no room for bleed on this sheet. Use the borderless setting.':'There is no room for bleed on this sheet, and this printer leaves a thin white edge. Use a larger sheet for full bleed.']);
   if(pr==='toshiba'){
     if(g>P.gsmMax)out.push(['stop',`${g} gsm is over the ${P.gsmMax} gsm bypass limit.`]);
-    else if(g>P.gsmDuplex)out.push(['warn',`${g} gsm is too heavy for the drawers and auto duplex (${P.gsmDuplex} gsm limit). Feed it through the bypass${S.duplex?', then reload by hand for side 2':''}.`]);
+    else if(g>P.gsmDuplex)out.push(['warn',`${g} gsm is too heavy for the drawers and auto duplex (${P.gsmDuplex} gsm limit). Feed it through the bypass${two?', then reload by hand for side 2':''}.`]);
     if(S.p.finish==='coated')out.push(['','Coated stock must be rated for laser printers. Inkjet photo paper can melt in the fuser.']);
   }else{
-    if(S.duplex&&g>P.gsmDuplex)out.push(['warn','Plan to flip this stock by hand for side 2. Let side 1 dry first.']);
+    if(two&&g>P.gsmDuplex)out.push(['warn','Plan to flip this stock by hand for side 2. Let side 1 dry first.']);
     if(S.p.finish==='coated')out.push(['','Coated stock must be made for inkjet. Ink will not dry properly on laser gloss.']);
     if(c.mins>120)out.push(['warn',`About ${(c.mins/60).toFixed(1)} hours of print time at ${S.r.epson.mins} minutes per side. Print time is not in the price unless you add it to labor hours.`]);
   }
@@ -295,7 +297,7 @@ function sheetSvg(side,L){
     const x=x0+c*cw,y=y0+r*ch;
     if(pg){const t=L.rot?`translate(${x+cw} ${y}) rotate(90)`:`translate(${x} ${y})`,W=L.rot?ch:cw,H=L.rot?cw:ch;
       o+=`<image href="${pg.thumb}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet" transform="${t}"/>`}
-    else o+=`<rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="#8b949b" opacity="${Math.min(.75,.1+tot/400)}"/>`;
+    else if(S[side].src!=='none')o+=`<rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="#8b949b" opacity="${Math.min(.75,.1+tot/400)}"/>`;
     o+=`<rect x="${x+b}" y="${y+b}" width="${cw-2*b}" height="${ch-2*b}" fill="none" stroke="#BB0000" stroke-width=".05" stroke-dasharray=".22 .14"/>`;
   }
   return`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${L.n} per ${w} by ${h} inch sheet">${o}</svg>`;
@@ -303,8 +305,8 @@ function sheetSvg(side,L){
 function renderSides(){
   $('sides').innerHTML=(S.duplex?['front','back']:['front']).map(s=>{
     const v=S[s][S.printer],t=v.reduce((a,b)=>a+b,0);
-    const opts=`<option value="">Typed in</option>`+pages.map(p=>`<option value="${p.id}"${p.id===S[s].src?' selected':''}>${esc(p.label)}</option>`).join('')+(pages.length>1?`<option value="avg"${S[s].src==='avg'?' selected':''}>Average of all pages</option>`:'');
-    return`<div class="side"><div class="sidehead"><span><b>${s==='front'?'Front':'Back'}</b> <span data-tot="${s}">${r1(t)}% total coverage</span></span>${pages.length?`<select data-src="${s}" aria-label="Artwork for ${s}">${opts}</select>`:''}</div><div class="plates">`+
+    const none=S[s].src==='none',opts=`<option value="">Typed in</option><option value="none"${none?' selected':''}>None (blank side)</option>`+pages.map(p=>`<option value="${p.id}"${p.id===S[s].src?' selected':''}>${esc(p.label)}</option>`).join('')+(pages.length>1?`<option value="avg"${S[s].src==='avg'?' selected':''}>Average of all pages</option>`:'');
+    return`<div class="side"><div class="sidehead"><span><b>${s==='front'?'Front':'Back'}</b> <span data-tot="${s}">${none?'Not printed':r1(t)+'% total coverage'}</span></span><select data-src="${s}" aria-label="Artwork for ${s}">${opts}</select></div><div class="plates">`+
     ['C','M','Y','K'].map((c,i)=>`<label class="plate"><div data-pl="${s}${i}">${plate(c,v[i],s+c)}</div><span>${c}<input inputmode="decimal" data-cov="${s},${i}" value="${r1(v[i])}" aria-label="${s} ${INK[c][0]} coverage percent">%</span></label>`).join('')+`</div></div>`}).join('');
 }
 function renderRates(){
@@ -323,7 +325,7 @@ function calc(){
   save();
   const C={toshiba:cost('toshiba'),epson:cost('epson')},pr=S.printer,c=C[pr],P=PRINTERS[pr];
   $('printerSeg').innerHTML=Object.keys(PRINTERS).map(k=>`<button data-pr="${k}" aria-pressed="${k===pr}">${PRINTERS[k].short}</button>`).join('');
-  $('sheets').innerHTML=(S.duplex?['front','back']:['front']).map(s=>`<figure>${sheetSvg(s,c)}<figcaption>${s==='front'?'Front':'Back'}</figcaption></figure>`).join('');
+  $('sheets').innerHTML=(S.duplex?['front','back']:['front']).map(s=>`<figure>${sheetSvg(s,c)}<figcaption>${s==='front'?'Front':'Back'}${S[s].src==='none'?', blank':''}</figcaption></figure>`).join('');
   const nup=document.querySelector('[data-k=nup]'),mx=c.max||1;
   nup.innerHTML=`<option value="0">As many as fit (${mx})</option>`+Array.from({length:Math.min(mx,60)},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
   if(S.nup>mx)nup.innerHTML+=`<option value="${S.nup}">${S.nup} (too many)</option>`;
@@ -432,6 +434,7 @@ const say=(t,bad)=>{$('status').textContent=t;$('status').className=bad?'bad':''
 function link(side,id){
   const t=S[side];
   if(id==='avg'){for(const p of ['toshiba','epson'])t[p]=[0,1,2,3].map(i=>pages.reduce((a,g)=>a+g[p][i],0)/pages.length);t.src='avg'}
+  else if(id==='none'){t.toshiba=[0,0,0,0];t.epson=[0,0,0,0];t.src='none'}
   else{const g=pages.find(p=>p.id===id);if(g){t.toshiba=[...g.toshiba];t.epson=[...g.epson]}t.src=g?id:''}
 }
 async function take(files){
@@ -449,8 +452,8 @@ async function take(files){
   $('pick').disabled=false;$('file').value='';
   if(fresh.length){pages.forEach(p=>URL.revokeObjectURL(p.thumb));pages=fresh;
     link('front',fresh[0].id);
-    if(fresh[1]){S.duplex=true;link('back',fresh[1].id)}else if(S.back.src)S.back.src='';
-    if(!msg)msg=fresh.length===1?(S.duplex?'Front measured. Back still uses the numbers below.':'Front measured.'):'Page 1 is on the front and page 2 is on the back. Change either one below.';
+    if(fresh[1]){S.duplex=true;link('back',fresh[1].id)}else if(S.back.src!=='none')S.back.src='';
+    if(!msg)msg=fresh.length===1?(S.duplex&&S.back.src==='none'?'Front measured. Back is blank.':S.duplex?'Front measured. Back still uses the numbers below.':'Front measured.'):'Page 1 is on the front and page 2 is on the back. Change either one below.';
     all()}
   say(msg,bad);
 }
@@ -468,6 +471,7 @@ document.addEventListener('input',e=>{const t=e.target;
   if(k==='duplex')renderSides();if(k==='p.name')renderStocks();calc()});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.src){link(t.dataset.src,t.value);all()}
+  else if(t.id==='preset'&&t.value==='none'){link('front','none');link('back','none');t.value='';all()}
   else if(t.id==='preset'&&t.value){const v=t.value.split(',').map(Number);S.front=flat(v);S.back=flat(v);t.value='';all()}
   else if(t.id==='stockSel'&&t.value!==''){S.p=clone(S.stocks[t.value]);all()}
   else if(t.id==='wt'&&t.value){S.p.gsm=+t.value;fill();calc()}
@@ -483,8 +487,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.id==='delStock'){S.stocks=S.stocks.filter(s=>s.name!==S.p.name);all()}
   else if(b.id==='resetRates'){S.r=freshRates();all();flash(b,'Both printers reset')}
   else if(b.id==='copy'){const c=cost(S.printer),P=PRINTERS[S.printer];if(c.err)return flash(b,'Nothing to copy');
-    const cv=s=>'CMYK'.split('').map((k,i)=>k+' '+r1(S[s][S.printer][i])+'%').join(', ');
-    const t=[`Print estimate: ${S.qty} pieces, ${S.fw} × ${S.fh} in, ${S.duplex?'two sides':'one side'}`,`Printer: ${P.name}`,`Paper: ${S.p.name}, ${c.sheets} sheets, ${c.n} per sheet`,`Front coverage: ${cv('front')}`,...(S.duplex?[`Back coverage: ${cv('back')}`]:[]),'',`Paper ${usd(c.paper)}`,`${P.supply} ${usd(c.inkT)}`,`Wear and parts ${usd(c.wear)}`,`Labor ${usd(c.labor)}`,...(S.other?[`Other ${usd(S.other)}`]:[]),`Cost ${usd(c.total)} (${usd(c.each)} each)`,`Quote at ${S.margin}% margin ${usd(c.quote)} (${usd(c.quoteEach)} each)`].join('\n');
+    const cv=s=>S[s].src==='none'?'blank':'CMYK'.split('').map((k,i)=>k+' '+r1(S[s][S.printer][i])+'%').join(', ');
+    const t=[`Print estimate: ${S.qty} pieces, ${S.fw} × ${S.fh} in, ${['no printing','one side','two sides'][printed().length]}`,`Printer: ${P.name}`,`Paper: ${S.p.name}, ${c.sheets} sheets, ${c.n} per sheet`,`Front coverage: ${cv('front')}`,...(S.duplex?[`Back coverage: ${cv('back')}`]:[]),'',`Paper ${usd(c.paper)}`,`${P.supply} ${usd(c.inkT)}`,`Wear and parts ${usd(c.wear)}`,`Labor ${usd(c.labor)}`,...(S.other?[`Other ${usd(S.other)}`]:[]),`Cost ${usd(c.total)} (${usd(c.each)} each)`,`Quote at ${S.margin}% margin ${usd(c.quote)} (${usd(c.quoteEach)} each)`].join('\n');
     navigator.clipboard.writeText(t).then(()=>flash(b,'Copied'),()=>flash(b,'Copy was blocked'))}});
 function flash(b,t){const o=b.dataset.o||(b.dataset.o=b.textContent);b.textContent=t;clearTimeout(b._t);b._t=setTimeout(()=>b.textContent=o,1600)}
 const bd=$('board');let dn=0;
@@ -492,7 +496,7 @@ addEventListener('dragover',e=>e.preventDefault());
 addEventListener('dragenter',()=>{dn++;bd.classList.add('drop')});
 addEventListener('dragleave',()=>{if(--dn<=0)bd.classList.remove('drop')});
 addEventListener('drop',e=>{e.preventDefault();dn=0;bd.classList.remove('drop');if(e.dataTransfer)take(e.dataTransfer.files)});
-S.front.src=S.back.src='';renderRates();all();
+for(const s of ['front','back'])if(S[s].src!=='none')S[s].src='';renderRates();all();
 </script>
 </body>
 </html>
